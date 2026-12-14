@@ -33,6 +33,19 @@ jobs:
         run: python scripts/check_private_files.py --all-tracked
       - name: Static checks
         run: python -m ruff check src tests scripts
+      - name: Parse Windows install and startup scripts
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          foreach ($scriptFile in Get-ChildItem scripts/*.ps1) {
+            $scriptTokens = $null
+            $scriptErrors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile($scriptFile.FullName, [ref]$scriptTokens, [ref]$scriptErrors) | Out-Null
+            if ($scriptErrors.Count -gt 0) {
+              $scriptErrors | Format-List
+              exit 1
+            }
+          }
       - name: Frontend asynchronous state regressions (DOM doubles)
         run: node tests/frontend.test.cjs
       - name: Unit and API tests (test doubles, not a voice-quality benchmark)

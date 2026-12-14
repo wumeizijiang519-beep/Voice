@@ -8,7 +8,7 @@
 
 | 检查 | 结果 | 能证明什么 |
 | --- | --- | --- |
-| `python -m pytest -q` | **94 项通过** | 音频边界、文本分段、引擎接口契约、API、持久化、CLI、隐私门禁 |
+| `python -m pytest -q` | **96 项通过** | 音频边界、文本分段、引擎接口契约、API、持久化、CLI、隐私门禁 |
 | `node tests/frontend.test.cjs` | **8 项通过** | DOM 替身中的异步状态、录音最终化、取消、鉴权音频乱序、断线恢复 |
 | `python -m ruff check src tests scripts` | 通过 | Python 静态问题检查 |
 | `node --check src/voicepqr/static/app.js` | 通过 | JavaScript 语法 |
@@ -51,6 +51,8 @@
 - Docker 镜像构建与 GPU 容器运行。仓库提供的是可选本机示例，主流程不需要 Docker。
 
 仓库中的 GitHub Actions 配置在 Ubuntu / Windows 上重复基础测试，不下载模型或接触用户声音；远程运行结果以仓库 Actions 页为准，不能由这份本地记录推断。
+
+首轮远端 Ubuntu 检查通过，Windows 检查发现错误路径的中文编码断言不兼容：文件已被正确拦截，但测试没有识别转义显示。后续保留严格的文件名等值校验，改为解码 JSON 引号路径，并增加 ASCII/UTF-8 两种编码回归；提交钩子启用 Python UTF-8 模式。隐私扫描规则没有放宽。CI 还会用 Windows 自带 PowerShell 解析安装与启动脚本，语法通过不代表已实际完成 GPU 安装。
 
 ## 你在本机完成最后一轮验收
 

@@ -1,6 +1,8 @@
 #!/bin/sh
 # Git for Windows also runs hooks through its bundled POSIX shell.
 set -eu
+# Use Unicode output on Windows Git; direct script calls still handle ASCII safely.
+export PYTHONUTF8=1
 repository_root=$(git rev-parse --show-toplevel)
 cd "$repository_root"
 if [ -x ".venv/Scripts/python.exe" ]; then

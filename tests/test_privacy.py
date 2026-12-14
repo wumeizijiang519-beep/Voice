@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -38,7 +40,10 @@ def stage(repository, path, content):
     return destination
 
 
-def run_check(repository, *arguments):
+def run_check(repository, *arguments, python_io_encoding=None):
+    environment = os.environ.copy()
+    if python_io_encoding is not None:
+        environment["PYTHONIOENCODING"] = python_io_encoding
     return subprocess.run(
         [sys.executable, str(CHECKER), *arguments],
         cwd=repository,
@@ -47,7 +52,23 @@ def run_check(repository, *arguments):
         encoding="utf-8",
         errors="replace",
         check=False,
+        env=environment,
     )
+
+
+def reported_paths(stderr):
+    """Recover JSON-quoted paths with either Unicode or safe ASCII escapes."""
+    decoder = json.JSONDecoder()
+    paths = []
+    for line in stderr.splitlines():
+        if not line.startswith('  "'):
+            continue
+        message = line.lstrip()
+        path, end = decoder.raw_decode(message)
+        assert isinstance(path, str)
+        assert message[end:].startswith(": ")
+        paths.append(path)
+    return paths
 
 
 def test_plain_source_and_documentation_pass_without_false_media_matches(repository):
@@ -89,6 +110,7 @@ def test_private_paths_block_even_if_current_contents_look_like_text(repository,
     result = run_check(repository, "--staged")
     assert result.returncode == 1
     assert "Commit blocked" in result.stderr
+    assert reported_paths(result.stderr) == [path]
     assert "ordinary text for a synthetic test" not in result.stderr
 
 
@@ -111,7 +133,23 @@ def test_media_and_serialized_artifacts_cannot_hide_under_a_text_extension(repos
     stage(repository, "重命名后的 文件.txt", header + b"synthetic payload" * 8)
     result = run_check(repository)
     assert result.returncode == 1
-    assert "重命名后的 文件.txt" in result.stderr
+    assert reported_paths(result.stderr) == ["重命名后的 文件.txt"]
+
+
+@pytest.mark.parametrize("python_io_encoding", ["ascii", "utf-8"])
+def test_rejected_unicode_path_round_trips_in_ascii_and_utf8_output(repository, python_io_encoding):
+    path = "工程录音 片段.txt"
+    stage(repository, path, b"RIFF\x24\x00\x00\x00WAVEfmt synthetic")
+    result = run_check(repository, python_io_encoding=python_io_encoding)
+    assert result.returncode == 1
+    assert "Commit blocked" in result.stderr
+    assert "WAV/AVI" in result.stderr
+    assert reported_paths(result.stderr) == [path]
+    if python_io_encoding == "ascii":
+        assert "\\u" in result.stderr
+        result.stderr.encode("ascii")
+    else:
+        assert path in result.stderr
 
 
 def test_scans_index_object_after_worktree_was_replaced_with_plain_text(repository):
@@ -155,7 +193,7 @@ def test_renamed_media_is_checked_at_its_new_name(repository):
     git(repository, "mv", "--", "before.wav", "after.txt")
     result = run_check(repository)
     assert result.returncode == 1
-    assert "after.txt" in result.stderr
+    assert reported_paths(result.stderr) == ["after.txt"]
 
 
 def test_outside_a_git_repository_fails_closed(tmp_path):
