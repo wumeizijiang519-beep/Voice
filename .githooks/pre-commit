@@ -1,0 +1,19 @@
+#!/bin/sh
+# Git for Windows also runs hooks through its bundled POSIX shell.
+set -eu
+repository_root=$(git rev-parse --show-toplevel)
+cd "$repository_root"
+if [ -x ".venv/Scripts/python.exe" ]; then
+    exec ".venv/Scripts/python.exe" scripts/check_private_files.py --staged
+elif [ -x ".venv/bin/python" ]; then
+    exec ".venv/bin/python" scripts/check_private_files.py --staged
+elif command -v python3 >/dev/null 2>&1; then
+    exec python3 scripts/check_private_files.py --staged
+elif command -v python >/dev/null 2>&1; then
+    exec python scripts/check_private_files.py --staged
+elif command -v py >/dev/null 2>&1; then
+    exec py -3 scripts/check_private_files.py --staged
+else
+    echo "Privacy check requires Python 3. Install Python or activate the VoicePQR environment." >&2
+    exit 1
+fi

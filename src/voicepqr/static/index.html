@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#162c46" />
+    <meta name="description" content="VoicePQR：用自己的录音创建音色，让文字拥有你的声音。" />
+    <title>VoicePQR · 我的声音工作室</title>
+    <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/static/style.css" />
+    <script src="/static/app.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#workspace">跳至声音工作室</a>
+    <div class="app-shell">
+      <header class="site-header">
+        <a class="brand" href="/" aria-label="VoicePQR 首页">
+          <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+          <span class="brand-name">VoicePQR<span>我的声音工作室</span></span>
+        </a>
+        <div class="header-meta">
+          <span class="local-label"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg>本地声音档案</span>
+          <span class="connection-status" id="connectionStatus" role="status"><i></i><span id="connectionLabel">正在连接</span></span>
+        </div>
+      </header>
+
+      <section class="auth-panel" id="authPanel" hidden aria-labelledby="authTitle">
+        <div><h2 id="authTitle">连接你的声音工作室</h2><p>此服务启用了访问令牌。令牌仅保留在当前浏览器会话中。</p></div>
+        <form id="authForm" class="auth-form">
+          <label class="sr-only" for="apiToken">访问令牌</label>
+          <input type="password" id="apiToken" autocomplete="off" placeholder="输入服务的访问令牌" />
+          <button type="submit" class="button button-dark" id="authButton">连接</button>
+        </form>
+      </section>
+      <div class="mode-banner" id="mockBanner" hidden role="note">当前是界面测试模式：生成的是测试音频，不是你的克隆声音。实际使用请启动 Qwen 引擎。</div>
+
+      <section class="hero" aria-labelledby="pageTitle">
+        <div>
+          <p class="eyebrow">PERSONAL VOICE STUDIO</p>
+          <h1 id="pageTitle">让文字，拥有<span>你的声音。</span></h1>
+          <p class="hero-description">留下一段清晰录音，把想说的话交给它。为日常问候、知识分享和自己的创作配音。</p>
+        </div>
+        <div class="model-badge"><span class="model-dot"></span><div><strong id="modelLabel">Qwen3-TTS</strong><span id="modelDescription">准备声音克隆引擎</span></div></div>
+      </section>
+
+      <main class="workspace" id="workspace">
+        <section class="panel voice-panel" aria-labelledby="voiceHeading">
+          <div class="section-heading"><span class="step-number">01</span><div><h2 id="voiceHeading">留下你的声音</h2><p>一段录音，创建一个专属音色</p></div></div>
+
+          <div class="saved-voices" id="savedVoices" hidden>
+            <label class="field-label" for="profileSelect">我的音色</label>
+            <select id="profileSelect" aria-describedby="profileSummary"></select>
+            <div class="voice-summary" id="profileSummary"></div>
+            <div class="voice-actions"><button class="text-button" type="button" id="previewProfile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 11 7-11 7z"/></svg>试听原始样本</button><button class="text-button danger" type="button" id="deleteProfile">删除音色</button></div>
+            <audio class="compact-audio" id="profileAudio" controls preload="none" hidden aria-label="参考录音试听"></audio>
+            <div class="quality-report" id="qualityReport" hidden></div>
+          </div>
+
+          <details class="new-voice" id="newProfilePanel" open>
+            <summary><span id="newVoiceTitle">创建我的音色</span><span class="summary-plus" aria-hidden="true">＋</span></summary>
+            <form id="profileForm" novalidate>
+              <div class="upload-zone" id="dropZone">
+                <svg class="upload-icon" viewBox="0 0 48 48" aria-hidden="true"><rect x="17" y="5" width="14" height="25" rx="7"/><path d="M11 22v2a13 13 0 0 0 26 0v-2M24 37v6m-7 0h14"/></svg>
+                <strong id="fileLabel">把录音拖到这里</strong>
+                <span id="fileDescription">3–30 秒 · 推荐 10–20 秒清晰人声</span>
+                <label class="button button-outline file-button" for="audioFile">选择音频文件</label>
+                <input class="file-input" type="file" id="audioFile" accept="audio/*,.wav,.mp3,.m4a,.flac,.ogg,.webm,.aac,.mp4" />
+                <small>WAV、MP3、M4A、FLAC、OGG、WebM<br />上传到此电脑的本地服务</small>
+              </div>
+              <button type="button" class="record-button" id="recordButton"><span class="record-dot" aria-hidden="true"></span><span id="recordLabel">或直接录一段</span><span class="record-time" id="recordTime" hidden>00:00</span></button>
+              <p class="field-help microphone-help" id="microphoneHelp" hidden></p>
+              <div class="source-preview" id="sourcePreview" hidden><audio id="sourceAudio" controls preload="metadata" aria-label="待保存的录音"></audio><button type="button" class="text-button" id="clearFile">重新选择</button></div>
+
+              <div class="form-field"><label class="field-label" for="profileName">音色名称</label><input id="profileName" name="name" maxlength="60" placeholder="例如：我的自然说话声" value="我的声音" autocomplete="off" required /></div>
+              <div class="form-field"><label class="field-label" for="transcript">录音里说了什么<span class="required-tag">请准确填写</span></label><textarea id="transcript" name="transcript" rows="4" maxlength="2000" placeholder="把录音的内容逐字写在这里。准确的文字能帮助模型更好地还原你的音色和说话方式。" required></textarea><p class="field-help">保留实际说出的字词；不要填写准备合成的内容。</p></div>
+
+              <details class="recording-guide" id="recordingGuide"><summary>不知道读什么？看录音示例</summary><p id="recordingScript">你好，这是我的声音。我喜欢把复杂的问题想清楚，再用简单的语言讲给别人听。今天，我想尝试一种新的表达方式，让文字也能带上我说话时的语气和温度。</p><div class="script-actions"><button class="text-button" type="button" id="copyRecordingScript">复制示例文案</button><button class="text-button" type="button" id="useRecordingScript">我已照读，填入逐字稿</button></div><p class="field-help">请用平时说话的语气，安静录制。仅在录音与示例一致时填入逐字稿。</p></details>
+              <p class="inline-error" id="profileError" role="alert" hidden></p>
+              <button class="button button-dark full-width" type="submit" id="saveProfile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>保存我的音色</span></button>
+            </form>
+          </details>
+
+          <div class="recording-tips"><span class="tip-icon" aria-hidden="true">✦</span><div><strong>好录音，决定好音色</strong><p>安静房间、单人说话、没有配乐。保持平时的音量和语气，避免回声与过度降噪。</p></div></div>
+        </section>
+
+        <div class="creation-column">
+          <section class="panel editor-panel" aria-labelledby="textHeading">
+            <div class="section-heading"><span class="step-number">02</span><div><h2 id="textHeading">写下想说的话</h2><p>从一句话开始，也可以是一整段稿件</p></div></div>
+            <form id="synthesisForm" novalidate>
+              <div class="editor-toolbar"><label class="sr-only" for="synthesisText">要合成的文字</label><div class="example-buttons"><span>试一试</span><button type="button" class="example-chip" data-example="greeting">日常问候</button><button type="button" class="example-chip" data-example="research">科研口播</button><button type="button" class="example-chip" data-example="english">英文片段</button></div><label class="language-control"><span class="sr-only">语言</span><select id="language"><option value="Chinese">中文</option><option value="English">English</option><option value="Auto">自动识别</option></select></label></div>
+              <div class="text-editor"><textarea id="synthesisText" rows="9" maxlength="5000" placeholder="你好，很高兴与你见面。很高兴用自己的声音，和你分享今天的新想法。" spellcheck="false" required></textarea><div class="editor-bottom"><span id="selectedVoiceHint">请先创建或选择一个音色</span><span><span id="characterCount">0</span><span class="character-max"> / <span id="maxCharacters">5000</span></span></span></div></div>
+
+              <details class="advanced-settings"><summary><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h6m4 0h6M4 17h10m4 0h2"/><circle cx="12" cy="7" r="2"/><circle cx="16" cy="17" r="2"/></svg>生成设置</span><span class="summary-hint">默认配置适合自然口播</span></summary><div class="settings-grid">
+                <div class="form-field"><label class="field-label" for="temperature">表达变化 <output id="temperatureValue" for="temperature">0.90</output></label><input type="range" id="temperature" min="0.5" max="1" step="0.05" value="0.9"/><p class="field-help">数值较高时变化更多；它不是情绪强度。</p></div>
+                <div class="form-field"><label class="field-label" for="seed">随机种子</label><div class="seed-field"><input type="number" id="seed" min="0" max="2147483647" step="1" value="42"/><button type="button" class="icon-button" id="randomizeSeed" aria-label="换一个随机种子" title="换一个随机种子"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3c4 0 6 10 10 10h3M17 14l3 3-3 3M4 17h3c4 0 6-10 10-10h3M17 4l3 3-3 3"/></svg></button></div><p class="field-help">换一个种子，试听另一版表达。</p></div>
+                <div class="form-field"><label class="field-label" for="chunkChars">长文分段长度</label><select id="chunkChars"><option value="120">约 120 字 · 更短句段</option><option value="180" selected>约 180 字 · 推荐</option><option value="240">约 240 字 · 更长上下文</option></select><p class="field-help">优先沿标点分段，过长句子会继续拆分。</p></div>
+                <div class="form-field"><label class="field-label" for="pauseMs">段间停顿 <output id="pauseValue" for="pauseMs">220 ms</output></label><input type="range" id="pauseMs" min="0" max="800" step="20" value="220"/><p class="field-help">在模型原有语句停顿之外追加。</p></div>
+              </div></details>
+
+              <p class="inline-error" id="generationError" role="alert" hidden></p>
+              <div class="first-voice-help" id="firstVoiceHelp"><span>先录一段 10–20 秒的人声，填写逐字稿并保存音色。</span><button type="button" class="text-button" id="copyStarterScript">复制录音示例</button></div>
+              <div class="generate-row"><div class="generation-note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v4m0 10v4M3 12h4m10 0h4M5.6 5.6l2.8 2.8m7.2 7.2 2.8 2.8m0-12.8-2.8 2.8m-7.2 7.2-2.8 2.8"/></svg><span id="generationNote">首次生成会下载公共模型权重，不会上传你的人声。</span></div><button type="submit" class="button button-accent" id="generateButton" aria-describedby="generationNote firstVoiceHelp" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4m4-7v10m4-13v16m4-13v10m4-7v4"/></svg><span>用我的声音说</span></button></div>
+            </form>
+          </section>
+
+          <section class="panel result-panel" aria-labelledby="resultHeading">
+            <div class="section-heading result-heading"><span class="step-number">03</span><div><h2 id="resultHeading">听见你的表达</h2><p id="resultSubtitle">生成后在这里试听，找到满意的那一版</p></div><span class="result-status" id="resultStatus" hidden></span></div>
+            <div class="result-empty" id="resultEmpty"><div class="empty-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><p>下一段声音，等你来写。</p></div>
+            <div class="job-progress" id="jobProgress" hidden><div class="progress-top"><span id="jobStage" role="status">等待开始</span><span id="jobPercent">0%</span></div><progress id="progressBar" max="1" value="0" aria-label="合成进度"></progress><div class="progress-bottom"><span id="jobTiming">准备中</span><button class="text-button" type="button" id="cancelJob">取消生成</button></div></div>
+            <div class="job-failure" id="jobFailure" role="alert" hidden></div>
+            <div class="result-output" id="resultOutput" hidden><canvas id="waveform" height="80" aria-label="生成音频波形" role="img"></canvas><audio id="resultAudio" controls preload="metadata" aria-label="生成声音试听"></audio><div class="result-actions"><span class="result-metadata" id="resultMetadata"></span><div><button class="button button-outline button-small" type="button" id="downloadMetadata">生成记录</button><button class="button button-dark button-small" type="button" id="downloadAudio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M5 17v4h14v-4"/></svg>下载 WAV</button></div></div></div>
+          </section>
+
+          <section class="history-section" id="historySection" hidden aria-labelledby="historyHeading"><div class="history-heading"><h2 id="historyHeading">最近的作品</h2><button class="text-button" type="button" id="refreshHistory"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M6 7a7 7 0 0 1 12-1l2 6M4 12l2 6a7 7 0 0 0 12-1"/></svg>刷新</button></div><div class="history-list" id="historyList"></div></section>
+        </div>
+      </main>
+      <footer class="site-footer"><span>VoicePQR · 让自己的声音，陪伴自己的创作</span><span>录音与结果仅保存在本机；代码备份不含声音数据</span></footer>
+    </div>
+    <div class="toast-region" id="toasts" aria-live="polite" aria-atomic="false"></div>
+    <noscript><div class="noscript">请启用浏览器 JavaScript，才能使用录音、合成和试听功能。</div></noscript>
+  </body>
+</html>

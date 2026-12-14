@@ -1,0 +1,43 @@
+# Requires Docker Compose and NVIDIA Container Toolkit on a compatible GPU host.
+# This is a deployment example, not a claim of a completed GPU smoke test.
+services:
+  voicepqr:
+    build:
+      context: .
+      args:
+        TORCH_FLAVOR: cu128
+    image: voicepqr:local
+    init: true
+    ports:
+      - "127.0.0.1:7860:7860"
+    environment:
+      VOICEPQR_MODEL: ${VOICEPQR_DOCKER_MODEL:-/app/models/qwen3-tts-1.7b}
+      VOICEPQR_MODEL_REVISION: ${VOICEPQR_MODEL_REVISION:-}
+      VOICEPQR_DEVICE: ${VOICEPQR_DEVICE:-cuda:0}
+      VOICEPQR_DTYPE: ${VOICEPQR_DTYPE:-auto}
+      VOICEPQR_ATTENTION: ${VOICEPQR_ATTENTION:-sdpa}
+      VOICEPQR_API_TOKEN: ${VOICEPQR_API_TOKEN:?Set a random token of at least 24 characters in .env}
+      VOICEPQR_DATA_DIR: /app/data
+      HF_HOME: /app/cache/huggingface
+      HF_HUB_DISABLE_TELEMETRY: "1"
+      DO_NOT_TRACK: "1"
+      GRADIO_ANALYTICS_ENABLED: "False"
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+    volumes:
+      - voicepqr_data:/app/data
+      - voicepqr_model_cache:/app/cache
+      - ./models:/app/models:ro
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    shm_size: "1gb"
+    restart: unless-stopped
+
+volumes:
+  voicepqr_data:
+  voicepqr_model_cache:
